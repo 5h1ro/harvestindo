@@ -1,0 +1,21 @@
+version: '3.8'
+services:
+
+  # PHP Service Only
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: harvestindo-app
+    container_name: harvestindo-app
+    restart: unless-stopped
+    tty: true
+    ports:
+      - "9000:9000"
+    environment:
+      SERVICE_NAME: app
+      SERVICE_TAGS: dev
+    volumes:
+      - ./:/var/www
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

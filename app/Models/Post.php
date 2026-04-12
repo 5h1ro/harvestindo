@@ -2,58 +2,57 @@
 
 namespace App\Models;
 
+use App\Traits\TenantAware;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Post extends Model
 {
-    use HasFactory;
+    use HasFactory, TenantAware;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
-    protected $fillable = [
-        'title',
-        'slug',
-        'thumbnail',
-        'excerpt',
-        'content',
-        'status',
-        'is_featured',
-        'views',
-        'user_id',
+    protected $guarded = ['id'];
+
+    protected $casts = [
+        'published_at' => 'datetime',
+        'is_pinned' => 'boolean',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
-    protected function casts(): array
+    public function categories()
     {
-        return [
-            'is_featured' => 'boolean',
-            'views' => 'integer',
-        ];
+        return $this->belongsToMany(Category::class);
     }
 
-    /**
-     * Get the author of the post.
-     */
-    public function user(): BelongsTo
+    // Keep backward-compat single category accessor
+    public function category()
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function tags()
+    {
+        return $this->belongsToMany(Tag::class);
+    }
+
+    public function user()
     {
         return $this->belongsTo(User::class);
     }
 
-    /**
-     * The categories that belong to this post.
-     */
-    public function categories(): BelongsToMany
+    public function scopePublished($query)
     {
-        return $this->belongsToMany(Category::class , 'category_post');
+        return $query->where('status', 'published')
+            ->where('published_at', '<=', now());
+    }
+
+    public function scopePinned($query)
+    {
+        return $query->where('is_pinned', true)
+            ->orderByRaw('pinned_order IS NULL, pinned_order ASC')
+            ->orderByDesc('created_at');
+    }
+
+    public function scopePopular($query)
+    {
+        return $query->orderByDesc('views');
     }
 }

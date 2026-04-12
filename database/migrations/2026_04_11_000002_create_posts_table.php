@@ -5,29 +5,29 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('posts', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('category_id')->nullable()->constrained()->nullOnDelete();
             $table->string('title');
-            $table->string('slug')->unique();
-            $table->string('thumbnail')->nullable();
-            $table->text('excerpt')->nullable();
+            $table->string('slug');
             $table->longText('content');
+            $table->string('featured_image')->nullable();
             $table->enum('status', ['draft', 'published'])->default('draft');
-            $table->boolean('is_featured')->default(false);
+            $table->timestamp('published_at')->nullable();
             $table->unsignedBigInteger('views')->default(0);
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->boolean('is_pinned')->default(false);
+            $table->integer('pinned_order')->nullable();
             $table->timestamps();
+
+            $table->unique(['tenant_id', 'slug']);
+            $table->index(['tenant_id', 'views']); // Untuk popular post
+            $table->index(['tenant_id', 'is_pinned', 'pinned_order']); // Untuk pinned post
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('posts');
